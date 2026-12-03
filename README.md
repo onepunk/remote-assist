@@ -54,7 +54,7 @@ The code works the same way as in [Magic Wormhole](https://github.com/magic-worm
 
 The two machines find each other through a relay at `relay.remote-assist.dev`, which is free to use and needs no account. The relay cannot read or change a session. It can see that a session exists, when each side connects and leaves, how much data passes through, and each side's IP address, which it uses for rate limiting. While a session is running it stores a hash of a session token and the session's number, and clears its session record when it detects a disconnect or the session expires. It keeps no session logs and has no accounts, cookies or analytics.
 
-Because nobody can verify what code a server is really running, the design doesn't rely on trusting the relay. The relay's [privacy page](https://relay.remote-assist.dev/privacy) describes the same behaviour, and its `/version` page names the commit it was deployed from.
+Because nobody can verify what code a server is really running, the design doesn't rely on trusting the relay. The [privacy page](https://remote-assist.dev/privacy) describes the same behaviour, and the relay's `/version` page names the commit it was deployed from.
 
 ## Run your own relay
 
@@ -64,7 +64,7 @@ The relay is the Cloudflare Worker in `relay/`. To run your own:
 2. Deploy it with `cd relay && npm ci --legacy-peer-deps && npx wrangler deploy --var RELAY_COMMIT:$(git rev-parse HEAD)`.
 3. On both machines, set `REMOTE_ASSIST_RELAY=https://<your domain>` before starting Claude Code.
 
-The relay's public pages are in `relay/src/pages.ts`, so edit them to describe your own service.
+The relay's public pages are in `relay/src/pages.ts`, including the link to the privacy page, so edit them to describe your own service.
 
 ## Reading the code
 

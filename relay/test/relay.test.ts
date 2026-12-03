@@ -208,12 +208,12 @@ describe("relay", () => {
     const root = await SELF.fetch(`${ORIGIN}/`);
     expect(root.status).toBe(200);
     const home = await root.text();
-    for (const want of ["cannot read or change a session", 'href="/privacy"', 'href="/aup"', "github.com/onepunk/remote-assist"]) {
+    for (const want of ["cannot read or change a session", "https://remote-assist.dev/privacy", 'href="/aup"', "github.com/onepunk/remote-assist"]) {
       expect(home).toContain(want);
     }
-    const privacy = await SELF.fetch(`${ORIGIN}/privacy`);
-    expect(privacy.status).toBe(200);
-    expect(await privacy.text()).toContain("does not keep");
+    const privacy = await SELF.fetch(`${ORIGIN}/privacy`, { redirect: "manual" });
+    expect(privacy.status).toBe(301);
+    expect(privacy.headers.get("location")).toBe("https://remote-assist.dev/privacy");
     const version = await SELF.fetch(`${ORIGIN}/version`);
     expect(await version.json()).toEqual({ commit: "unknown" });
   });

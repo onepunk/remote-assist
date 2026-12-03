@@ -1,0 +1,3 @@
+plugin/vendor/** linguist-vendored
+tests/fixtures/** linguist-generated
+relay/package-lock.json linguist-generated
