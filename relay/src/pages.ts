@@ -36,12 +36,16 @@ export function homePage(): Response {
 export function privacyPage(): Response {
   return page(
     "Privacy",
-    `<h1>What the relay sees and keeps</h1>
-<p><strong>It cannot read a session.</strong> Commands, output and files are encrypted between the two machines with a key made from the code&#39;s words, which are never sent here. Only the number at the front of a code comes here, to find the session.</p>
-<p><strong>It sees</strong> that a session exists, when each side connects and leaves, how much encrypted data passes, and each side&#39;s IP address (used to limit how fast one address can create or join sessions).</p>
-<p><strong>It keeps</strong>, while a session runs, a hash of the sharing machine&#39;s access token, its protocol version, the session&#39;s number and whether a helper has joined. When the session ends these are deleted; a marker that the session was used stays for 24 hours. A session lasts at most 2 hours 10 minutes.</p>
-<p><strong>It does not keep</strong> logs of sessions or addresses, and has no accounts, cookies or analytics. The relay runs on Cloudflare, which handles the network traffic under its own privacy policy.</p>
-<p>The record of what was done in a session is the log on the machine that was helped, and nowhere else. To depend on no one&#39;s server, <a href="${SOURCE}#run-your-own-relay">run your own relay</a>.</p>`,
+    `<h1>Privacy on the remote-assist relay</h1>
+<p>When you share a computer, the relay uses the number at the start of your code to connect you with your helper. The words stay on your computers. Commands, files and output are encrypted between the two computers, so the relay cannot read them.</p>
+<h2>Connection details</h2>
+<p>The relay can see when each computer connects or leaves, its IP address and how much data passes between them. It uses IP addresses to limit how often someone can start or join a session. It also counts how many sessions start each hour.</p>
+<p>While you’re pairing, the relay links the number in your code to a session ID. The code expires after ten minutes. During a session, the relay keeps a hash of the sharing computer’s access token, its protocol version if supplied, and whether a helper has joined.</p>
+<p>Once a helper joins, the relay closes the connection after at most two hours and ten minutes. When it ends, the relay clears those details and keeps a marker saying how the session ended. It schedules that marker for deletion after 24 hours.</p>
+<h2>Logs and hosting</h2>
+<p>The relay application does not keep session transcripts or IP address logs. It has no accounts, cookies or analytics. On the computer receiving help, the plugin records requests in <code>~/.local/state/remote-assist/sessions/</code>. Your helper can see the output returned to their Claude Code session.</p>
+<p>Cloudflare hosts the public relay and handles its network traffic under the <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a>. You can also <a href="${SOURCE}#run-your-own-relay">run your own relay</a>.</p>
+<p><a href="https://remote-assist.dev">Back to remote-assist</a></p>`,
   );
 }
 
