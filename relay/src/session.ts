@@ -7,7 +7,7 @@ const MAX_FRAME = 1024 * 1024;
 // slack. The relay enforces it too, so a session never outlives its peers'
 // limits here, whatever they do.
 const LIFETIME_MS = (2 * 60 + 10) * 60 * 1000;
-// A protocol version as sent in ?proto= (see Go proto.Version).
+// A protocol version as sent in ?proto= (PROTO in plugin/ra/relay.py).
 const PROTO_RE = /^[0-9]{1,6}$/;
 
 /**
