@@ -1,0 +1,15 @@
+{
+  "name": "remote-assist",
+  "description": "Consented remote tech support for Claude Code.",
+  "owner": {
+    "name": "onepunk",
+    "url": "https://github.com/onepunk"
+  },
+  "plugins": [
+    {
+      "name": "remote-assist",
+      "source": "./plugin",
+      "description": "Consented remote tech support: the person being helped approves every action."
+    }
+  ]
+}

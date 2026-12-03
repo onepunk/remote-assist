@@ -1,0 +1,56 @@
+{
+  "description": "Once a Claude session has used the remote tools, allow it only the remote tools until the person unlocks it (guard.py explains why and how). Sessions that never used them are left alone, even if the hook itself fails.",
+  "modules": [
+    "./register.tsx"
+  ],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/guard.py",
+              "pre"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "mcp__plugin_remote-assist_remote-assist__connect",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/guard.py",
+              "failed"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__plugin_remote-assist_remote-assist__unlock",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/guard.py",
+              "unlocked"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

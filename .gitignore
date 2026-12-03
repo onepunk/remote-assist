@@ -1,0 +1,6 @@
+dist/
+node_modules/
+.superpowers/
+.wrangler/
+plugin/.claude-plugin/types/
+__pycache__/

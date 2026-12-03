@@ -1,0 +1,29 @@
+{
+  "name": "remote-assist",
+  "displayName": "Remote Assist",
+  "version": "0.2.0",
+  "description": "Consented remote tech support: a helper's Claude session works on another person's Linux, WSL or macOS machine, and that person approves every action.",
+  "author": {
+    "name": "onepunk",
+    "url": "https://github.com/onepunk"
+  },
+  "homepage": "https://github.com/onepunk/remote-assist",
+  "repository": "https://github.com/onepunk/remote-assist",
+  "license": "Apache-2.0",
+  "keywords": [
+    "remote",
+    "support",
+    "helpdesk",
+    "linux",
+    "macos",
+    "wsl"
+  ],
+  "engines": {
+    "claude-code": ">=2.1.331"
+  },
+  "network": {
+    "hosts": [
+      "relay.remote-assist.dev"
+    ]
+  }
+}

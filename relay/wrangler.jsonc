@@ -1,0 +1,27 @@
+{
+  "name": "remote-assist-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "routes": [{ "pattern": "relay.remote-assist.dev", "custom_domain": true }],
+  "dev": { "ip": "127.0.0.1", "port": 11500 },
+  "durable_objects": {
+    "bindings": [
+      { "name": "SESSIONS", "class_name": "Session" },
+      { "name": "QUOTA", "class_name": "Quota" },
+      { "name": "NAMEPLATES", "class_name": "Nameplates" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Session", "Quota"] },
+    { "tag": "v2", "new_sqlite_classes": ["Nameplates"] }
+  ],
+  "ratelimits": [
+    { "name": "CREATE_LIMIT", "namespace_id": "1101", "simple": { "limit": 10, "period": 60 } },
+    { "name": "JOIN_LIMIT", "namespace_id": "1102", "simple": { "limit": 30, "period": 60 } }
+  ],
+  "vars": {
+    "RELAY_DISABLED": "0",
+    "GLOBAL_SESSIONS_PER_HOUR": "2000",
+    "PAIRING_TTL_SEC": "600"
+  }
+}
