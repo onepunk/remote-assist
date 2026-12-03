@@ -107,13 +107,13 @@ describe("relay", () => {
     expect(res.status).toBe(409);
   });
 
-  it("burn from the host closes both with 4002 and later joins get 410", async () => {
+  it("burn from the host closes both with 4002 and later joins get 404", async () => {
     const { c, h, s } = await pair();
     h.ws.send('{"t":"burn"}');
     expect((await h.closed).code).toBe(4002);
     expect((await s.closed).code).toBe(4002);
     const res = await upgrade(`/v1/sessions/${c.id}/join`);
-    expect(res.status).toBe(410);
+    expect(res.status).toBe(404);
   });
 
   it("ignores burn from the supporter", async () => {
@@ -123,14 +123,14 @@ describe("relay", () => {
     expect(new Uint8Array((await s.next()) as ArrayBuffer)).toEqual(new Uint8Array([5]));
   });
 
-  it("expires via the alarm: host closed 4000, join gets 410", async () => {
+  it("expires via the alarm: host closed 4000, join gets 404", async () => {
     const c = await create();
     const h = await host(c);
     const stub = env.SESSIONS.get(env.SESSIONS.idFromName(c.id));
     expect(await runDurableObjectAlarm(stub)).toBe(true);
     expect(await h.closed).toEqual({ code: 4000, reason: "expired" });
     const res = await upgrade(`/v1/sessions/${c.id}/join`);
-    expect(res.status).toBe(410);
+    expect(res.status).toBe(404);
   });
 
   it("closes the supporter with 4001 when the host leaves", async () => {
@@ -255,7 +255,7 @@ describe("relay", () => {
     expect((await upgrade(`/v1/sessions/bad-id/host?token=x`)).status).toBe(404);
   });
 
-  it("gives 410 (not 409) on join after the host left before any join", async () => {
+  it("gives 404 on join after the host left before any join", async () => {
     const c = await create();
     const h = await host(c);
     h.ws.close(1000, "bye");
@@ -263,11 +263,11 @@ describe("relay", () => {
     // let the DO process the close
     for (let i = 0; i < 20; i++) {
       const r = await upgrade(`/v1/sessions/${c.id}/join`);
-      if (r.status === 410) return;
-      expect([425, 410]).toContain(r.status);
+      if (r.status === 404) return;
+      expect([425, 404]).toContain(r.status);
       await new Promise((r) => setTimeout(r, 20));
     }
-    throw new Error("never became 410");
+    throw new Error("never became 404");
   });
 
   it("GLOBAL_SESSIONS_PER_HOUR=0 blocks all creation; invalid PAIRING_TTL_SEC falls back", async () => {
@@ -295,14 +295,13 @@ describe("relay", () => {
     expect(await ttl("abc")).toBeGreaterThan(500);
   });
 
-  it("cleanup alarm deletes the tombstone after a session ends", async () => {
+  it("disconnect clears session storage and its alarm", async () => {
     const { c, h } = await pair();
-    h.ws.send('{"t":"burn"}');
+    h.ws.close();
     await h.closed;
     const stub = env.SESSIONS.get(env.SESSIONS.idFromName(c.id));
     const keys = () => runInDurableObject(stub, (_i, st) => st.storage.list().then((m) => [...m.keys()]));
-    expect(await keys()).toEqual(["ended"]);
-    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    expect(await runInDurableObject(stub, (_i, st) => st.storage.getAlarm())).toBeNull();
     expect(await keys()).toEqual([]);
   });
 
@@ -358,8 +357,8 @@ describe("relay", () => {
     expect(await h.closed).toEqual({ code: 4003, reason: "session time limit" });
     expect(await s.closed).toEqual({ code: 4003, reason: "session time limit" });
     const keys = await runInDurableObject(stub, (_i, st) => st.storage.list().then((m) => [...m.keys()]));
-    expect(keys).toEqual(["ended"]);
-    expect((await upgrade(`/v1/sessions/${c.id}/join`)).status).toBe(409);
+    expect(keys).toEqual([]);
+    expect((await upgrade(`/v1/sessions/${c.id}/join`)).status).toBe(404);
   });
 
   it("keys IPv6 rate limits on the /64", () => {

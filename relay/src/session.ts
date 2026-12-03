@@ -3,10 +3,6 @@ import type { Env } from "./index";
 
 const MAX_FRAME = 1024 * 1024;
 
-// "done" = a supporter joined and then someone left, or the joined session
-// hit its time limit (join -> 409). The others map to 410.
-type Ended = "expired" | "burned" | "done" | "left";
-const CLEANUP_MS = 24 * 3600 * 1000;
 // A joined session lives at most this long: the host's own 2 h cap plus
 // slack. The relay enforces it too, so a session never outlives its peers'
 // limits here, whatever they do.
@@ -23,9 +19,8 @@ const PROTO_RE = /^[0-9]{1,6}$/;
  *
  * Storage: `th` (SHA-256 of the host token), `hp` (the host's protocol
  * version, when it sent one), `np` (its nameplate, until a helper joins)
- * and `joined`. When the session ends all of it
- * is deleted and only an `ended` tombstone remains, so later joins get
- * 410/409 instead of looking like a never-existing session.
+ * and `joined`. Ending a session clears all of these. A later connection
+ * to the same ID gets the same 404 as an unknown ID.
  *
  * Alarm: the pairing TTL until a supporter joins, then the lifetime cap.
  */
@@ -48,13 +43,11 @@ export class Session extends DurableObject<Env> {
       url.pathname === "/host"
         ? await crypto.subtle.digest("SHA-256", new TextEncoder().encode(hostToken(req, url)))
         : undefined;
-    const ended = await this.ctx.storage.get<Ended>("ended");
     const th = await this.ctx.storage.get<ArrayBuffer>("th");
-    if (!th && !ended) return json({ error: "not-found" }, 404);
+    if (!th) return json({ error: "not-found" }, 404);
 
     if (url.pathname === "/host") {
-      if (ended) return json({ error: "gone" }, 410);
-      if (!th || !crypto.subtle.timingSafeEqual(given!, th)) return json({ error: "unauthorized" }, 401);
+      if (!crypto.subtle.timingSafeEqual(given!, th)) return json({ error: "unauthorized" }, 401);
       if (this.sock("host")) return json({ error: "host-connected" }, 409);
       const hp = url.searchParams.get("proto");
       if (hp !== null && PROTO_RE.test(hp)) await this.ctx.storage.put("hp", hp);
@@ -62,8 +55,7 @@ export class Session extends DurableObject<Env> {
     }
 
     // /join
-    if (ended && ended !== "done") return json({ error: "gone" }, 410);
-    if (ended === "done" || (await this.ctx.storage.get("joined"))) {
+    if (await this.ctx.storage.get("joined")) {
       return json({ error: "already-joined" }, 409);
     }
     const hostSock = this.sock("host");
@@ -103,11 +95,11 @@ export class Session extends DurableObject<Env> {
       } catch {
         return;
       }
-      if (t === "burn") await this.end("burned", 4002, "burned");
+      if (t === "burn") await this.end(4002, "burned");
       return;
     }
     if (msg.byteLength > MAX_FRAME) {
-      await this.end("done", 1009, "frame too large");
+      await this.end(1009, "frame too large");
       return;
     }
     const other = this.sock(this.ctx.getTags(ws)[0] === "host" ? "support" : "host");
@@ -123,38 +115,37 @@ export class Session extends DurableObject<Env> {
   }
 
   private async onGone(ws: WebSocket): Promise<void> {
-    if (await this.ctx.storage.get("ended")) return;
-    const wasSupport = this.ctx.getTags(ws)[0] === "support";
-    if (wasSupport) this.sock("host")?.send('{"t":"peer-left"}');
-    await this.end((await this.ctx.storage.get("joined")) ? "done" : "left", 4001, "peer left");
+    if (!(await this.ctx.storage.get("th"))) return;
+    try {
+      if (this.ctx.getTags(ws)[0] === "support") this.sock("host")?.send('{"t":"peer-left"}');
+    } finally {
+      await this.end(4001, "peer left");
+    }
   }
 
   async alarm(): Promise<void> {
-    if (await this.ctx.storage.get("ended")) {
-      // Tombstone cleanup: the relay keeps nothing once a session is over.
-      await this.ctx.storage.deleteAll();
-      return;
-    }
+    // Older deployments left a marker with a cleanup alarm. The same end
+    // path clears those records when their existing alarms fire.
     if (await this.ctx.storage.get("joined")) {
-      await this.end("done", 4003, "session time limit");
+      await this.end(4003, "session time limit");
       return;
     }
-    await this.end("expired", 4000, "expired");
+    await this.end(4000, "expired");
   }
 
   /** Gives the session's nameplate back, once. */
   private async freeNameplate(): Promise<void> {
     const np = await this.ctx.storage.get<{ id: string; nameplate: string }>("np");
     if (!np) return;
-    await this.ctx.storage.delete("np");
-    await this.env.NAMEPLATES.get(this.env.NAMEPLATES.idFromName("global")).release(np.nameplate, np.id);
+    await this.ctx.blockConcurrencyWhile(async () => {
+      await this.env.NAMEPLATES.get(this.env.NAMEPLATES.idFromName("global")).release(np.nameplate, np.id);
+      await this.ctx.storage.delete("np");
+    });
   }
 
-  private async end(state: Ended, code: number, reason: string): Promise<void> {
+  private async end(code: number, reason: string): Promise<void> {
     await this.freeNameplate();
     await this.ctx.storage.deleteAll();
-    await this.ctx.storage.put("ended", state);
-    await this.ctx.storage.setAlarm(Date.now() + CLEANUP_MS);
     for (const w of this.ctx.getWebSockets()) {
       try {
         w.close(code, reason);
