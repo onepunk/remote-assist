@@ -21,14 +21,13 @@ function page(title: string, body: string, status = 200): Response {
 
 const SOURCE = "https://github.com/onepunk/remote-assist";
 
-/** The landing page: what this server is, what it can and can't see. */
+/** The landing page: what this server is. */
 export function homePage(): Response {
   return page(
     "Remote Assist relay",
     `<h1>Remote Assist relay</h1>
 <p>This server connects two people using <a href="${SOURCE}">Remote Assist</a>, the open-source remote support plugin for Claude Code: one who asked for help, and the helper they chose. It is free to use.</p>
-<p><strong>The relay cannot read or change a session.</strong> The words of a code never reach it, and everything it carries is encrypted between the two machines.</p>
-<p><a href="${PRIVACY}">What the relay sees and keeps</a> · <a href="/aup">Acceptable use</a> · <a href="${SOURCE}">Source code</a> · <a href="${SOURCE}#run-your-own-relay">Run your own relay</a></p>`,
+<p><a href="${PRIVACY}">Privacy</a> · <a href="/aup">Acceptable use</a> · <a href="${SOURCE}">Source code</a> · <a href="${SOURCE}#run-your-own-relay">Run your own relay</a></p>`,
   );
 }
 

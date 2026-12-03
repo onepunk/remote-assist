@@ -208,7 +208,7 @@ describe("relay", () => {
     const root = await SELF.fetch(`${ORIGIN}/`);
     expect(root.status).toBe(200);
     const home = await root.text();
-    for (const want of ["cannot read or change a session", "https://remote-assist.dev/privacy", 'href="/aup"', "github.com/onepunk/remote-assist"]) {
+    for (const want of ["Remote Assist relay", "https://remote-assist.dev/privacy", 'href="/aup"', "github.com/onepunk/remote-assist"]) {
       expect(home).toContain(want);
     }
     const privacy = await SELF.fetch(`${ORIGIN}/privacy`, { redirect: "manual" });
